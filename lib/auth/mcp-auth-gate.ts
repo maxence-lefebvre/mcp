@@ -75,6 +75,15 @@ export class McpAuthGate {
 
   /** The verified token of `request`, or the response refusing it. */
   async authenticate(request: Request): Promise<AuthInfo | Response> {
+    // RFC 6750 §3.1: a request without credentials, or with another scheme's, gets a challenge with no error code.
+    const authorization = request.headers.get('authorization');
+    if (!authorization || authorization.split(' ')[0]?.toLowerCase() !== 'bearer') {
+      const scope = this.requiredScopes.length > 0 ? `, scope="${this.requiredScopes.join(' ')}"` : '';
+      return Response.json(
+        { error: 'invalid_token', error_description: 'Missing Authorization header' },
+        { status: 401, headers: { 'WWW-Authenticate': `Bearer resource_metadata="${this.metadataUrl}"${scope}` } },
+      );
+    }
     try {
       return await verifyBearerToken(request.headers.get('authorization'), {
         verifier: { verifyAccessToken: (token) => this.verify(token) },

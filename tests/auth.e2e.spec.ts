@@ -40,15 +40,17 @@ describe.each(adapters.map((adapter) => adapter.name))('authorization on %s', (a
     }
   });
 
-  it('answers a request without a token with 401 and a challenge pointing at the metadata', async () => {
+  it('answers a request without a token with 401 and a challenge without an error code, pointing at the metadata (RFC 6750 §3.1)', async () => {
     const response = await legacyRequest(url, 'tools/list');
     expect(response.status).toBe(401);
-    expect(challengeOf(response)).toEqual({
-      error: 'invalid_token',
-      error_description: 'Missing Authorization header',
-      resource_metadata: METADATA_URL,
-    });
+    expect(challengeOf(response)).toEqual({ resource_metadata: METADATA_URL });
     expect(await response.json()).toEqual({ error: 'invalid_token', error_description: 'Missing Authorization header' });
+  });
+
+  it('answers a request with another authentication scheme with a challenge without an error code', async () => {
+    const response = await legacyRequest(url, 'tools/list', {}, { authorization: 'Basic dXNlcjpwYXNz' });
+    expect(response.status).toBe(401);
+    expect(challengeOf(response)).toEqual({ resource_metadata: METADATA_URL });
   });
 
   it.each([
@@ -152,6 +154,12 @@ describe('endpoint-wide required scopes', () => {
 
   afterAll(async () => {
     await app?.close();
+  });
+
+  it('names them in the challenge to a request without a token', async () => {
+    const response = await modernRequest(url, 'tools/list');
+    expect(response.status).toBe(401);
+    expect(challengeOf(response)).toEqual({ resource_metadata: METADATA_URL, scope: 'notes:read' });
   });
 
   it('answers a token without them with 403, naming them', async () => {
