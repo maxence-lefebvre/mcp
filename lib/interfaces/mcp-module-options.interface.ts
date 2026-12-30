@@ -66,6 +66,11 @@ export interface McpAuthOptions {
   resourceName?: string;
   /** `resource_documentation` in the metadata: a URL. */
   resourceDocumentation?: string;
+  /**
+   * Also serve the metadata at the root location, `/.well-known/oauth-protected-resource`, for clients that look there
+   * first. Default `true`. With several endpoints in one application, the first one that serves it owns that path.
+   */
+  rootMetadata?: boolean;
 }
 
 export interface McpStdioOptions {

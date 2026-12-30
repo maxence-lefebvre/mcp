@@ -13,6 +13,9 @@ import type { McpTokenVerifier } from '../interfaces/mcp-token-verifier.interfac
 import { httpExceptionMessage } from '../utils/errors.util.js';
 import { assertScopes } from '../utils/names.util.js';
 
+/** The root location of the protected resource metadata, which one endpoint per application serves. */
+export const ROOT_METADATA_PATH = '/.well-known/oauth-protected-resource';
+
 /**
  * The OAuth resource server half of the MCP spec, for the HTTP endpoint: verifies each request's bearer token (its
  * audience must be `resource`), answers refusals with the spec's 401/403 and `WWW-Authenticate` challenge, and holds
@@ -61,7 +64,8 @@ export class McpAuthGate {
     this.resource = resource;
     this.requiredScopes = options.requiredScopes ?? [];
     this.metadataUrl = getOAuthProtectedResourceMetadataUrl(resource);
-    this.metadataPaths = [...new Set([new URL(this.metadataUrl).pathname, '/.well-known/oauth-protected-resource'])];
+    const root = options.rootMetadata === false ? [] : [ROOT_METADATA_PATH];
+    this.metadataPaths = [...new Set([new URL(this.metadataUrl).pathname, ...root])];
     this.metadata = {
       // As configured: the spec asks for the form without a trailing slash, which `URL.href` adds to a bare origin.
       resource: options.resource,

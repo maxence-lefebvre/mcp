@@ -19,7 +19,7 @@ import {
   type AuthInfo,
   type McpHttpHandler,
 } from '@modelcontextprotocol/server';
-import { McpAuthGate } from '../auth/mcp-auth-gate.js';
+import { McpAuthGate, ROOT_METADATA_PATH } from '../auth/mcp-auth-gate.js';
 import type { McpModuleOptions } from '../interfaces/mcp-module-options.interface.js';
 import type { McpTokenVerifier } from '../interfaces/mcp-token-verifier.interface.js';
 import { MCP_HTTP_ENDPOINT, MCP_MODULE_OPTIONS, MCP_TOKEN_VERIFIER } from '../mcp.constants.js';
@@ -116,6 +116,12 @@ export class McpHttpService implements OnModuleInit, BeforeApplicationShutdown, 
     }
     const metadata = this.auth.metadata;
     for (const path of this.auth.metadataPaths) {
+      if (path === ROOT_METADATA_PATH) {
+        if (rootMetadataServed.has(adapter)) {
+          continue;
+        }
+        rootMetadataServed.add(adapter);
+      }
       adapter.get(path, (_request: unknown, response: unknown) => {
         adapter.setHeader(response, 'Access-Control-Allow-Origin', '*');
         adapter.setHeader(response, 'Cache-Control', 'public, max-age=3600');
@@ -230,6 +236,9 @@ export class McpHttpService implements OnModuleInit, BeforeApplicationShutdown, 
     return { req, res: platformResponse as ServerResponse, body: req.body };
   }
 }
+
+/** The HTTP adapters whose root metadata path an endpoint already serves: a second registration fails on Fastify. */
+const rootMetadataServed = new WeakSet<object>();
 
 /** Headers that describe the body Fastify would have sent, not the one the endpoint writes. */
 const FRAMING_HEADERS = new Set(['content-length', 'content-encoding', 'transfer-encoding', 'connection']);
