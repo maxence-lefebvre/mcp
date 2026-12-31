@@ -51,6 +51,10 @@ describe.each(adapters.map((adapter) => adapter.name))('authorization on %s', (a
     const response = await legacyRequest(url, 'tools/list', {}, { authorization: 'Basic dXNlcjpwYXNz' });
     expect(response.status).toBe(401);
     expect(challengeOf(response)).toEqual({ resource_metadata: METADATA_URL });
+    expect(await response.json()).toEqual({
+      error: 'invalid_token',
+      error_description: "Invalid Authorization header format, expected 'Bearer TOKEN'",
+    });
   });
 
   it.each([

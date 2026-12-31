@@ -79,8 +79,12 @@ export class McpAuthGate {
     const authorization = request.headers.get('authorization');
     if (!authorization || authorization.split(' ')[0]?.toLowerCase() !== 'bearer') {
       const scope = this.requiredScopes.length > 0 ? `, scope="${this.requiredScopes.join(' ')}"` : '';
+      const description = authorization
+        ? "Invalid Authorization header format, expected 'Bearer TOKEN'"
+        : 'Missing Authorization header';
+
       return Response.json(
-        { error: 'invalid_token', error_description: 'Missing Authorization header' },
+        { error: 'invalid_token', error_description: description },
         { status: 401, headers: { 'WWW-Authenticate': `Bearer resource_metadata="${this.metadataUrl}"${scope}` } },
       );
     }
